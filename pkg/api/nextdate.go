@@ -11,7 +11,11 @@ import (
 const DateFormat = "20060102"
 
 func afterNow(date, now time.Time) bool {
-	return date.After(now)
+
+	dateOnly := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	nowOnly := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	return dateOnly.After(nowOnly)
 }
 
 func repeatConvert(s string) (string, []int, error) {

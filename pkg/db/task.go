@@ -16,13 +16,22 @@ type Task struct {
 func AddTask(task *Task) (string, error) {
 	var id int64
 
+	stats := db.Stats()
+	fmt.Printf("DEBUG: OpenConnections=%d, InUse=%d, Idle=%d\n", stats.OpenConnections, stats.InUse, stats.Idle)
+
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
-	res, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
+	result, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
 	if err != nil {
-		return "", fmt.Errorf("AddTask: Ошибка добавления значений в таблицу %w", err)
+		return "", fmt.Errorf("ошибка вставки задачи: %w", err)
 	}
 
-	id, err = res.LastInsertId()
+	if err != nil {
+		// 👇 Еще один лог ошибки, чтобы видеть точный текст
+		fmt.Printf("DEBUG ERROR: %v\n", err)
+		return "", fmt.Errorf("ошибка вставки задачи: %w", err)
+	}
+
+	id, err = result.LastInsertId()
 	if err != nil {
 		return "", fmt.Errorf("AddTask: ошибка получения ID: %w", err)
 	}

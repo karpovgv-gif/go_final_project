@@ -27,10 +27,15 @@ func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 	install := os.IsNotExist(err)
 
-	d, err := sql.Open("sqlite", dbFile)
+	dataSourceName := fmt.Sprintf("file:%s?busy_timeout=5000&_txlock=immediate", dbFile)
+
+	d, err := sql.Open("sqlite", dataSourceName)
 	if err != nil {
 		return fmt.Errorf("open db: %w", err)
 	}
+
+	d.SetMaxOpenConns(1)
+	d.SetConnMaxLifetime(0)
 
 	if install {
 		_, err = d.Exec(schema)

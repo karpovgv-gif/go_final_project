@@ -14,11 +14,11 @@ func main() {
 		log.Fatal("Не удалось инициализировать БД:", err)
 	}
 
-	rows, err := db.GetDB().Query(db.SelectSortedSQL)
-	if err != nil {
-		log.Fatal("Ошибка выполнения запроса:", err)
-	}
-	defer rows.Close()
+	//rows, err := db.GetDB().Query(db.SelectSortedSQL)
+	//if err != nil {
+	//	log.Fatal("Ошибка выполнения запроса:", err)
+	//}
+	//defer rows.Close()
 	webDir := "./web"
 
 	fs := http.FileServer(http.Dir(webDir))
