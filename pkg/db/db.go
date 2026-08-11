@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
-	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -28,7 +27,7 @@ func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 	install := os.IsNotExist(err)
 
-	dataSourceName := fmt.Sprintf("file:%s?busy_timeout=20000&_txlock=immediate", dbFile)
+	dataSourceName := fmt.Sprintf("file:%s?busy_timeout=5000&_txlock=immediate", dbFile)
 
 	d, err := sql.Open("sqlite", dataSourceName)
 	if err != nil {
@@ -36,7 +35,7 @@ func Init(dbFile string) error {
 	}
 
 	d.SetMaxOpenConns(10)
-	d.SetConnMaxLifetime(5 * time.Minute)
+	d.SetConnMaxLifetime(0)
 
 	if install {
 		_, err = d.Exec(schema)

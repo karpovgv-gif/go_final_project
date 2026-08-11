@@ -16,6 +16,11 @@ type Task struct {
 }
 
 func AddTask(task *Task) (string, error) {
+	if db == nil {
+		// Если базы нет, мы НЕ паникуем. Мы возвращаем ошибку.
+		// Но если ты где-то делаешь db.Query без этой проверки — будет паника!
+		return "", fmt.Errorf("база данных не инициализирована (db == nil)")
+	}
 	var id int64
 
 	stats := db.Stats()
@@ -39,6 +44,12 @@ func AddTask(task *Task) (string, error) {
 }
 
 func Tasks(limit int) ([]*Task, error) {
+
+	if db == nil {
+		// Если базы нет, мы НЕ паникуем. Мы возвращаем ошибку.
+		// Но если ты где-то делаешь db.Query без этой проверки — будет паника!
+		return nil, fmt.Errorf("база данных не инициализирована (db == nil)")
+	}
 
 	query := ("SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT ?")
 

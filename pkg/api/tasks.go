@@ -16,6 +16,7 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		writeJson(w, map[string]string{"error": err.Error()})
 		return
 	}
+
 	writeJson(w, TasksResp{
 		Tasks: tasks,
 	})
