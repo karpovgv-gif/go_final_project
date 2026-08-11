@@ -13,6 +13,7 @@ import (
 func writeJson(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 	if err := json.NewEncoder(w).Encode(data); err != nil {
+		fmt.Printf("Ошибка чтения JSON: %v", err)
 	}
 }
 

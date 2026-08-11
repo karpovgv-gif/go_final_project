@@ -14,11 +14,13 @@ func main() {
 		log.Fatal("Не удалось инициализировать БД:", err)
 	}
 
-	//rows, err := db.GetDB().Query(db.SelectSortedSQL)
-	//if err != nil {
-	//	log.Fatal("Ошибка выполнения запроса:", err)
-	//}
-	//defer rows.Close()
+	conn := db.GetDB()
+	rows, err := conn.Query(db.SelectSortedSQL)
+	if err != nil {
+		log.Fatal("Ошибка выполнения запроса:", err)
+	}
+	defer rows.Close()
+
 	webDir := "./web"
 
 	fs := http.FileServer(http.Dir(webDir))
@@ -28,6 +30,7 @@ func main() {
 
 	addr := ":7540"
 	log.Printf("server started on http://localhost%s", addr)
+
 	if err := http.ListenAndServe(addr, nil); err != nil {
 		log.Fatal(err)
 	}
