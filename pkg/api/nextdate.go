@@ -65,6 +65,45 @@ func repeatConvert(s string) (string, []int, error) {
 	}
 }
 
+func checkRepeat(repeat string) error {
+	if repeat == "" {
+		return nil
+	}
+
+	re := regexp.MustCompile("[ ,]")
+	repeatStr := re.Split(repeat, -1)
+	if len(repeatStr) == 0 {
+		return fmt.Errorf("Пустой результат разбиения %s", repeat)
+	}
+
+	command := repeatStr[0]
+
+	switch command {
+	case "d":
+		for i := 1; i < len(repeatStr); i++ {
+			part := repeatStr[i]
+			num, err := strconv.Atoi(part)
+			if err != nil {
+				return fmt.Errorf("некорректное значение '%s': должно быть числом", part)
+			}
+
+			if num <= 0 || num > 400 {
+				return fmt.Errorf("значение дней выходит за допустимые пределы (1–400)")
+			}
+		}
+		return nil
+
+	case "y":
+		if len(repeatStr) > 1 {
+			return fmt.Errorf("некорректное значение для 'y'")
+		}
+		return nil
+
+	default:
+		return fmt.Errorf("Неподдерживаемый формат повторения: %s", command)
+	}
+}
+
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 
 	date, err := time.Parse(DateFormat, dstart)
