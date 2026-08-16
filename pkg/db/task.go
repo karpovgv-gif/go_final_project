@@ -2,9 +2,8 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
-	//"github.com/karpovgv-gif/go_final_project/pkg/db"
 	"errors"
+	"fmt"
 	"strconv"
 )
 
@@ -16,17 +15,12 @@ type Task struct {
 	Repeat  string `json:"repeat"`
 }
 
+// Добавляем задачу
 func AddTask(task *Task) (string, error) {
 	if db == nil {
-		// Если базы нет, мы НЕ паникуем. Мы возвращаем ошибку.
-		// Но если ты где-то делаешь db.Query без этой проверки — будет паника!
 		return "", fmt.Errorf("база данных не инициализирована (db == nil)")
 	}
 	var id int64
-
-	stats := db.Stats()
-
-	fmt.Printf("DEBUG: OpenConnections=%d, InUse=%d, Idle=%d\n", stats.OpenConnections, stats.InUse, stats.Idle)
 
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
 	result, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
@@ -44,11 +38,10 @@ func AddTask(task *Task) (string, error) {
 	return idStr, nil
 }
 
+// Получаем список задач
 func Tasks(limit int) ([]*Task, error) {
 
 	if db == nil {
-		// Если базы нет, мы НЕ паникуем. Мы возвращаем ошибку.
-		// Но если ты где-то делаешь db.Query без этой проверки — будет паника!
 		return nil, fmt.Errorf("база данных не инициализирована (db == nil)")
 	}
 
@@ -81,6 +74,7 @@ func Tasks(limit int) ([]*Task, error) {
 	return result, nil
 }
 
+// Получаем задачу по номеру id
 func GetTask(id string) (*Task, error) {
 	if db == nil {
 		return nil, fmt.Errorf("база данных не инициализирована (db == nil)")
@@ -100,12 +94,11 @@ func GetTask(id string) (*Task, error) {
 	return task, nil
 }
 
+// Обновляем задачу
 func UpdateTask(task *Task) error {
 	if db == nil {
 		return fmt.Errorf("база данных не инициализирована (db == nil)")
 	}
-
-	fmt.Printf("DEBUG UpdateTask: incoming task.ID=%s, Date=%s, Title=%s\n", task.ID, task.Date, task.Title)
 
 	query := `UPDATE scheduler SET date = ?, title = ?, comment = ?, repeat = ? WHERE id = ?`
 	res, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
@@ -118,13 +111,56 @@ func UpdateTask(task *Task) error {
 		return fmt.Errorf("ошибка получения RowsAffected: %w", err)
 	}
 
-	fmt.Printf("DEBUG UpdateTask: id=%s, count=%d\n", task.ID, count)
+	if count == 0 {
+		return fmt.Errorf("задача не найдена")
+	}
+
+	return nil
+}
+
+// Обновляем дату у задачи по номеру id
+func UpdateDate(next string, id string) error {
+	if db == nil {
+		return fmt.Errorf("база данных не инициализирована (db == nil)")
+	}
+
+	query := `UPDATE scheduler SET date = ? WHERE id = ?`
+	res, err := db.Exec(query, next, id)
+	if err != nil {
+		return fmt.Errorf("ошибка обновления задачи: %w", err)
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("ошибка получения RowsAffected: %w", err)
+	}
 
 	if count == 0 {
 		return fmt.Errorf("задача не найдена")
 	}
 
-	fmt.Printf("DEBUG UpdateTask: id=%s, count=%d\n", task.ID, count)
+	return nil
+}
+
+// Удаляем задачу
+func DeleteTask(id string) error {
+	if db == nil {
+		return fmt.Errorf("база данных не инициализирована (db == nil)")
+	}
+
+	query := `DELETE FROM scheduler WHERE id = ?`
+	res, err := db.Exec(query, id)
+	if err != nil {
+		return fmt.Errorf("ошибка удаления задачи: %w", err)
+	}
+	count, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("ошибка получения RowsAffected: %w", err)
+	}
+
+	if count == 0 {
+		return fmt.Errorf("задача не найдена")
+	}
 
 	return nil
 }

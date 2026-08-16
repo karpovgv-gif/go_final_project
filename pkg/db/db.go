@@ -23,6 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_scheduler_date ON scheduler(date);
 
 const SelectSortedSQL = `SELECT * FROM scheduler ORDER BY date;`
 
+// Создаём БД
 func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 	install := os.IsNotExist(err)

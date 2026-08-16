@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -18,6 +19,7 @@ func afterNow(date, now time.Time) bool {
 	return dateOnly.After(nowOnly)
 }
 
+// Достаём из поля repeat букву и слайс строк
 func repeatConvert(s string) (string, []int, error) {
 	if s == "" {
 		return "", nil, fmt.Errorf("В правиле повторения пустая строка")
@@ -60,11 +62,110 @@ func repeatConvert(s string) (string, []int, error) {
 		}
 		return "y", repeatInt, nil
 
+	case "w":
+
+		var repeatInt []int
+		for i := 1; i < len(repeatStr); i++ {
+			part := repeatStr[i]
+			num, err := strconv.Atoi(part)
+			if err != nil {
+				return "", nil, fmt.Errorf("некорректное значение '%s': должно быть числом", part)
+			}
+			if num < 1 || num > 7 {
+				return "", nil, fmt.Errorf("недопустимое значение дня недели %d (должно быть 1-7)", num)
+			}
+			repeatInt = append(repeatInt, num)
+		}
+
+		if len(repeatInt) == 0 {
+			return "", nil, fmt.Errorf("не указаны дни недели")
+		}
+		return "w", repeatInt, nil
+
+	case "m":
+
+		spaceIdx := strings.Index(s, " ")
+		if spaceIdx == -1 {
+			return "", nil, fmt.Errorf("не указаны дни месяца")
+		}
+
+		daysStr := s[spaceIdx+1:]
+
+		// Проверяем, есть ли второй пробел (разделитель дней и месяцев)
+		secondSpaceIdx := strings.Index(daysStr, " ")
+
+		var days, months []int
+
+		if secondSpaceIdx == -1 {
+			// Только дни, без месяцев
+			dayRe := regexp.MustCompile("[ ,]")
+			dayParts := dayRe.Split(daysStr, -1)
+			for _, dp := range dayParts {
+				if dp == "" {
+					continue
+				}
+				num, err := strconv.Atoi(dp)
+				if err != nil {
+					return "", nil, fmt.Errorf("некорректный день '%s'", dp)
+				}
+				if num < -31 || num > 31 || num == 0 {
+					return "", nil, fmt.Errorf("недопустимый день месяца %d", num)
+				}
+				days = append(days, num)
+			}
+		} else {
+			// Есть и дни, и месяцы
+			daysPart := daysStr[:secondSpaceIdx]
+			monthsPart := daysStr[secondSpaceIdx+1:]
+
+			dayRe := regexp.MustCompile("[ ,]")
+			dayParts := dayRe.Split(daysPart, -1)
+			for _, dp := range dayParts {
+				if dp == "" {
+					continue
+				}
+				num, err := strconv.Atoi(dp)
+				if err != nil {
+					return "", nil, fmt.Errorf("некорректный день '%s'", dp)
+				}
+				if num < -31 || num > 31 || num == 0 {
+					return "", nil, fmt.Errorf("недопустимый день месяца %d", num)
+				}
+				days = append(days, num)
+			}
+
+			monthRe := regexp.MustCompile("[ ,]")
+			monthParts := monthRe.Split(monthsPart, -1)
+			for _, mp := range monthParts {
+				if mp == "" {
+					continue
+				}
+				num, err := strconv.Atoi(mp)
+				if err != nil {
+					return "", nil, fmt.Errorf("некорректный месяц '%s'", mp)
+				}
+				if num < 1 || num > 12 {
+					return "", nil, fmt.Errorf("недопустимый месяц %d", num)
+				}
+				months = append(months, num)
+			}
+		}
+
+		if len(days) == 0 {
+			return "", nil, fmt.Errorf("не указаны дни месяца")
+		}
+
+		repeatInt := append(days, -999)
+		repeatInt = append(repeatInt, months...)
+
+		return "m", repeatInt, nil
+
 	default:
 		return "", nil, fmt.Errorf("Вернулся некорректный период: %s", command)
 	}
 }
 
+// Проверяем поле repeat
 func checkRepeat(repeat string) error {
 	if repeat == "" {
 		return nil
@@ -142,9 +243,105 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		dateStr := date.Format(DateFormat)
 		return dateStr, err
 
+	case "w":
+		// Создаём массив допустимых дней
+		allowedDays := make([]bool, 8) // индексы 1-7
+		for _, day := range repeatInt {
+			allowedDays[day] = true
+		}
+
+		for {
+			date = date.AddDate(0, 0, 1)
+			goWeekday := date.Weekday()
+			taskWeekday := weekdayFromGo(goWeekday)
+
+			if allowedDays[taskWeekday] && afterNow(date, now) {
+				return date.Format(DateFormat), nil
+			}
+		}
+
+	case "m":
+
+		splitIdx := -1
+		for i, num := range repeatInt {
+			if num == -999 {
+				splitIdx = i
+				break
+			}
+		}
+
+		var days, months []int
+		if splitIdx >= 0 {
+			days = repeatInt[:splitIdx]
+			months = repeatInt[splitIdx+1:]
+		} else {
+			days = repeatInt
+		}
+
+		// Создаём карту допустимых дней
+		allowedDays := make(map[int]bool)
+		for _, day := range days {
+			allowedDays[day] = true
+		}
+
+		// Создаём карту допустимых месяцев
+		allowedMonths := make(map[int]bool)
+		if len(months) > 0 {
+			for _, month := range months {
+				allowedMonths[month] = true
+			}
+		} else {
+			// Если месяцы не указаны, разрешены все
+			for m := 1; m <= 12; m++ {
+				allowedMonths[m] = true
+			}
+		}
+
+		// Ищем ближайшую подходящую дату
+		for {
+			date = date.AddDate(0, 0, 1)
+
+			day := date.Day()
+			month := int(date.Month())
+			year := date.Year()
+
+			if !allowedMonths[month] {
+				continue
+			}
+
+			dayMatch := false
+			for _, allowedDay := range days {
+				if allowedDay > 0 && allowedDay == day {
+					dayMatch = true
+					break
+				}
+				if allowedDay < 0 {
+					// Отрицательный день: с конца месяца
+					// -1 = последний день, -2 = предпоследний, ...
+					lastDay := time.Date(year, time.Month(month+1), 0, 0, 0, 0, 0, time.UTC).Day()
+					actualDay := lastDay + allowedDay + 1
+					if actualDay == day {
+						dayMatch = true
+						break
+					}
+				}
+			}
+
+			if dayMatch && afterNow(date, now) {
+				return date.Format(DateFormat), nil
+			}
+		}
+
 	default:
 		return "", fmt.Errorf("Неподдерживаемый формат")
 	}
+}
+
+func weekdayFromGo(w time.Weekday) int {
+	if w == 0 {
+		return 7
+	}
+	return int(w)
 }
 
 // Создаём обработчик для "/api/nextdate"

@@ -2,8 +2,8 @@ package api
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/karpovgv-gif/go_final_project/pkg/db"
 )
@@ -12,6 +12,7 @@ type TasksResp struct {
 	Tasks []*db.Task `json:"tasks"`
 }
 
+// Обработчик GET /api/tasks
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
 	tasks, err := db.Tasks(50) // в параметре максимальное количество записей
 	if err != nil {
@@ -52,21 +53,18 @@ func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
-	fmt.Printf("DEBUG updateTaskHandler: decoded task.ID=%s, Title=%s\n", task.ID, task.Title)
-
 	// Проверка: id должен быть указан
 	if task.ID == "" {
 		writeJson(w, map[string]string{"error": "Не указан идентификатор задачи"})
 		return
 	}
 
-	// Проверка заголовка (как в addTaskHandler)
 	if task.Title == "" {
 		writeJson(w, map[string]string{"error": "Пустой заголовок задачи"})
 		return
 	}
 
-	// Проверка даты (можно вынести в отдельную функцию или использовать checkDate)
+	// Проверка даты
 	if task.Date != "" {
 		if err := checkDate(&task); err != nil {
 			writeJson(w, map[string]string{"error": "Передана некорректная дата"})
@@ -88,6 +86,63 @@ func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Успех — возвращаем пустой JSON
 	writeJson(w, map[string]string{})
+}
+
+// Обработчик POST /api/task/done
+func doneTaskHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		writeJson(w, map[string]string{"error": "Не указан идентификатор"})
+		return
+	}
+
+	task, err := db.GetTask(id)
+	if err != nil {
+		writeJson(w, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if task.Repeat == "" {
+		err := db.DeleteTask(id)
+		if err != nil {
+			writeJson(w, map[string]string{"error": err.Error()})
+			return
+		}
+	} else {
+		nextDate := task.Date
+		now := time.Now()
+		repeat := task.Repeat
+
+		doneDate, err := NextDate(now, nextDate, repeat)
+		if err != nil {
+			writeJson(w, map[string]string{"error": err.Error()})
+			return
+		}
+		err = db.UpdateDate(doneDate, id)
+		if err != nil {
+			writeJson(w, map[string]string{"error": err.Error()})
+			return
+		}
+	}
+
+	writeJson(w, map[string]string{})
+}
+
+// Обработчик DELETE /api/task
+func deleteTaskHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		writeJson(w, map[string]string{"error": "Не указан идентификатор"})
+		return
+	}
+
+	err := db.DeleteTask(id)
+	if err != nil {
+		writeJson(w, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJson(w, map[string]string{})
+
 }
