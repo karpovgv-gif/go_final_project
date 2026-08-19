@@ -21,8 +21,6 @@ CREATE TABLE IF NOT EXISTS scheduler (
 CREATE INDEX IF NOT EXISTS idx_scheduler_date ON scheduler(date);
 `
 
-const SelectSortedSQL = `SELECT * FROM scheduler ORDER BY date;`
-
 // Создаём БД
 func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
@@ -52,4 +50,14 @@ func Init(dbFile string) error {
 
 func GetDB() *sql.DB {
 	return db
+}
+
+func Close() error {
+	if db == nil {
+		return nil
+	}
+
+	err := db.Close()
+	db = nil
+	return err
 }

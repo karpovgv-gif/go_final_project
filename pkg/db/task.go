@@ -17,9 +17,7 @@ type Task struct {
 
 // Добавляем задачу
 func AddTask(task *Task) (string, error) {
-	if db == nil {
-		return "", fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
+
 	var id int64
 
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
@@ -39,15 +37,11 @@ func AddTask(task *Task) (string, error) {
 }
 
 // Получаем список задач
-func Tasks(limit int) ([]*Task, error) {
+func Tasks() ([]*Task, error) {
 
-	if db == nil {
-		return nil, fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
+	query := ("SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date")
 
-	query := ("SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT ?")
-
-	rows, err := db.Query(query, limit)
+	rows, err := db.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("не удалось выполнить запрос в bd: %w", err)
 	}
@@ -76,9 +70,6 @@ func Tasks(limit int) ([]*Task, error) {
 
 // Получаем задачу по номеру id
 func GetTask(id string) (*Task, error) {
-	if db == nil {
-		return nil, fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
 
 	task := &Task{}
 	query := "SELECT id, date, title, comment, repeat FROM scheduler WHERE id = ?"
@@ -96,9 +87,6 @@ func GetTask(id string) (*Task, error) {
 
 // Обновляем задачу
 func UpdateTask(task *Task) error {
-	if db == nil {
-		return fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
 
 	query := `UPDATE scheduler SET date = ?, title = ?, comment = ?, repeat = ? WHERE id = ?`
 	res, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
@@ -120,9 +108,6 @@ func UpdateTask(task *Task) error {
 
 // Обновляем дату у задачи по номеру id
 func UpdateDate(next string, id string) error {
-	if db == nil {
-		return fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
 
 	query := `UPDATE scheduler SET date = ? WHERE id = ?`
 	res, err := db.Exec(query, next, id)
@@ -144,9 +129,6 @@ func UpdateDate(next string, id string) error {
 
 // Удаляем задачу
 func DeleteTask(id string) error {
-	if db == nil {
-		return fmt.Errorf("база данных не инициализирована (db == nil)")
-	}
 
 	query := `DELETE FROM scheduler WHERE id = ?`
 	res, err := db.Exec(query, id)

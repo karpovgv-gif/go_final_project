@@ -5,33 +5,32 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/karpovgv-gif/go_final_project/pkg/api"
 	"github.com/karpovgv-gif/go_final_project/pkg/db"
+	"github.com/karpovgv-gif/go_final_project/pkg/server"
 )
 
 func main() {
-	err := db.Init("scheduler.db")
-	if err != nil {
+	if err := db.Init("scheduler.db"); err != nil {
 		log.Fatal("Не удалось инициализировать БД:", err)
 	}
 
-	webDir := "./web"
-
-	fs := http.FileServer(http.Dir(webDir))
-	http.Handle("/", fs)
-
-	api.Init()
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("Ошибка закрытия БД: %v", err)
+		}
+	}()
 
 	addr := ":7540"
 
-	port := os.Getenv("TODO_PORT")
-	if port != "" {
+	if port := os.Getenv("TODO_PORT"); port != "" {
 		addr = ":" + port
 	}
 
+	handler := server.New()
+
 	log.Printf("server started on http://localhost%s", addr)
 
-	if err := http.ListenAndServe(addr, nil); err != nil {
+	if err := http.ListenAndServe(addr, handler); err != nil {
 		log.Fatal(err)
 	}
 }

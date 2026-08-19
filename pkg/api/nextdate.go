@@ -298,7 +298,9 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		}
 
 		// Ищем ближайшую подходящую дату
-		for {
+		start := date
+
+		for date.Before(start.AddDate(10, 0, 0)) {
 			date = date.AddDate(0, 0, 1)
 
 			day := date.Day()
@@ -310,15 +312,22 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 			}
 
 			dayMatch := false
+
 			for _, allowedDay := range days {
 				if allowedDay > 0 && allowedDay == day {
 					dayMatch = true
 					break
 				}
+
 				if allowedDay < 0 {
-					// Отрицательный день: с конца месяца
-					// -1 = последний день, -2 = предпоследний, ...
-					lastDay := time.Date(year, time.Month(month+1), 0, 0, 0, 0, 0, time.UTC).Day()
+					lastDay := time.Date(
+						year,
+						time.Month(month)+1,
+						0,
+						0, 0, 0, 0,
+						date.Location(),
+					).Day()
+
 					actualDay := lastDay + allowedDay + 1
 					if actualDay == day {
 						dayMatch = true
@@ -331,6 +340,8 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 				return date.Format(DateFormat), nil
 			}
 		}
+
+		return "", fmt.Errorf("для указанного правила не существует подходящей даты")
 
 	default:
 		return "", fmt.Errorf("Неподдерживаемый формат")

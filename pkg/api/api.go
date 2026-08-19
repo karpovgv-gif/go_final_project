@@ -2,8 +2,8 @@ package api
 
 import "net/http"
 
-func Init() {
-	http.HandleFunc("/api/nextdate", nextDateHandler)
+func Init(mux *http.ServeMux) {
+	http.HandleFunc("GET /api/nextdate", nextDateHandler)
 	http.HandleFunc("POST /api/task", addTaskHandler)
 	http.HandleFunc("GET /api/tasks", tasksHandler)
 	http.HandleFunc("GET /api/task", getTaskHandler)

@@ -14,7 +14,7 @@ type TasksResp struct {
 
 // Обработчик GET /api/tasks
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
-	tasks, err := db.Tasks(50) // в параметре максимальное количество записей
+	tasks, err := db.Tasks() // в параметре максимальное количество записей
 	if err != nil {
 		writeJson(w, map[string]string{"error": err.Error()})
 		return
