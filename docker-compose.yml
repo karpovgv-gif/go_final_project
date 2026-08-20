@@ -1,0 +1,14 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    ports:
+      - "7540:7540"
+    volumes:
+      - todo-db:/app
+    environment:
+      - TODO_PORT=7540
+
+volumes:
+  todo-db:
