@@ -31,6 +31,7 @@ func main() {
 	log.Printf("server started on http://localhost%s", addr)
 
 	if err := http.ListenAndServe(addr, handler); err != nil {
-		log.Fatal(err)
+		log.Printf("Ошибка сервера: %v", err)
+		os.Exit(1)
 	}
 }

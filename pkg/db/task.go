@@ -37,11 +37,11 @@ func AddTask(task *Task) (string, error) {
 }
 
 // Получаем список задач
-func Tasks() ([]*Task, error) {
+func Tasks(limit int) ([]*Task, error) {
 
-	query := ("SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date")
+	query := ("SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT ?")
 
-	rows, err := db.Query(query)
+	rows, err := db.Query(query, limit)
 	if err != nil {
 		return nil, fmt.Errorf("не удалось выполнить запрос в bd: %w", err)
 	}

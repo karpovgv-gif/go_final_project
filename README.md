@@ -12,3 +12,9 @@ var DBFile = "../scheduler.db"
 var FullNextDate = false
 var Search = false
 var Token = ``
+
+ Собирал докер образ этой командой: Соdocker build -t my-app:v1 .
+ Запускал вот этой: docker run -d `
+>>   -p 7540:7540 `
+>>   --mount type=volume,src=todo-db,target=/app `
+>>   my-app:v1
